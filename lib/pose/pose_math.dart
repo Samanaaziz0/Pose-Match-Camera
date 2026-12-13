@@ -66,7 +66,7 @@ class MatchResult {
   final double coverage;
   final List<FeatureResult> features;
 
-  bool get usable => features.isNotEmpty && coverage >= 0.7;
+  bool get usable => features.isNotEmpty && coverage >= 0.5;
 }
 
 const double _deadZone = 8;

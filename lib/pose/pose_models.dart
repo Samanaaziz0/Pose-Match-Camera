@@ -47,7 +47,7 @@ class PoseData {
   final double width;
   final double height;
 
-  static const minConfidence = 0.5;
+  static const minConfidence = 0.3;
 
   /// Returns the point only when it is reliable enough to use.
   PosePoint? at(int i) {

@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+
+import '../services/ai_photo_service.dart';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
@@ -63,6 +68,11 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   String _hint = 'Tap Start when you are ready';
   final List<Photo> _taken = [];
 
+  // The AI edit starts early in the session, so it is ready at the end.
+  Future<AiResult?>? _aiJob;
+  bool _aiDone = false;
+  String? _aiError;
+
   @override
   void initState() {
     super.initState();
@@ -90,6 +100,9 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     );
     _sessionId = DateTime.now().microsecondsSinceEpoch.toString();
     _taken.clear();
+    _aiJob = null;
+    _aiDone = false;
+    _aiError = null;
     _bestAngles = {};
     _bestScore = 0;
     _recorded = false;
@@ -237,7 +250,8 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final fresh = DateTime.now().difference(_poseAt) < const Duration(milliseconds: 800);
     final match = fresh ? _match : null;
-    final score = (match != null && match.usable) ? match.score : null;
+    // A person who is seen but not matching counts as 0, not as "missing".
+    final score = match == null ? null : (match.usable ? match.score : 0.0);
     final events = _session.advance(dt, score);
     _handle(events);
     if (_session.running &&
@@ -254,7 +268,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     if (match == null) {
       text = 'Step into the frame so I can see you';
     } else if (!match.usable) {
-      text = 'Move back until your whole pose is visible';
+      text = 'Move back until your whole pose is visible (${(match.coverage * 100).round()}% seen)';
     } else if (_light < 50) {
       text = 'The light is low. Face a brighter area';
     } else if (match.score >= _session.threshold) {
@@ -297,6 +311,60 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     }
   }
 
+  void _showAiDialog() {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 20),
+            Expanded(
+              child: Text('Creating your AI photo…\nThis can take up to a minute.'),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  void _closeAiDialog() {
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<String> _saveBytes(List<int> bytes, String ext, String id) async {
+    final dir = await getTemporaryDirectory();
+    final tmp = File('${dir.path}/ai_$id.$ext');
+    await tmp.writeAsBytes(bytes);
+    final name = await _app.storage.importFile(tmp.path, 'photo_${id}_ai.$ext');
+    try {
+      await tmp.delete();
+    } catch (_) {}
+    return name;
+  }
+
+  /// Starts the AI edit in the background. It never throws.
+  Future<AiResult?> _startAiJob(String photoName) {
+    _aiDone = false;
+    _aiError = null;
+    return AiPhotoService.reshape(
+      person: _app.fileOf(photoName),
+      reference: _app.settings.mirrorPose ? null : _app.fileOf(widget.inspiration.file),
+      targetPose: _targetPose,
+    ).then<AiResult?>((r) {
+      _aiDone = true;
+      return r;
+    }, onError: (Object e) {
+      _aiDone = true;
+      final text = e.toString().replaceFirst('Exception: ', '');
+      _aiError = text.length > 200 ? text.substring(0, 200) : text;
+      return null;
+    });
+  }
+
   Future<void> _takePhoto({required bool ai}) async {
     final c = _camera;
     if (c == null) {
@@ -313,9 +381,10 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       // The camera file is copied byte for byte: no filters or edits.
       final name = await _app.storage.importFile(shot.path, 'photo_$id.jpg');
       final score = match?.score ?? 0;
-      final photo = Photo(
-        id: id,
-        file: name,
+
+      Photo build(String photoId, String file, bool isAi) => Photo(
+        id: photoId,
+        file: file,
         inspirationId: widget.inspiration.id,
         sessionId: _sessionId,
         mode: widget.mode,
@@ -324,11 +393,52 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
         target: _target,
         user: angles,
         createdAt: DateTime.now(),
-        ai: ai,
+        ai: isAi,
       );
-      await _app.addPhoto(photo);
-      _taken.add(photo);
-      if (ai) await _app.recordAiPhoto();
+
+      Photo? edited;
+      String? failure;
+      if (widget.mode == CaptureMode.smart && AiPhotoService.available) {
+        // The first photo of the session starts the AI edit in the
+        // background, so it is usually ready by the end.
+        _aiJob ??= _startAiJob(name);
+        if (ai) {
+          final job = _aiJob!;
+          final waiting = !_aiDone;
+          if (waiting) _showAiDialog();
+          try {
+            final result = await job;
+            if (result != null) {
+              final editedName = await _saveBytes(result.bytes, result.ext, id);
+              edited = build('${id}_ai', editedName, true);
+            } else {
+              failure = _aiError ?? 'unknown problem';
+            }
+          } catch (e) {
+            final text = e.toString().replaceFirst('Exception: ', '');
+            failure = text.length > 200 ? text.substring(0, 200) : text;
+          } finally {
+            if (waiting) _closeAiDialog();
+          }
+        }
+      }
+
+      // The real photo is always kept. It is the "AI photo" only when no
+      // edit could be made.
+      final original = build(id, name, ai && edited == null);
+      await _app.addPhoto(original);
+      _taken.add(original);
+      if (edited != null) {
+        await _app.addPhoto(edited);
+        _taken.add(edited);
+      }
+      if (ai && (edited != null || !AiPhotoService.available)) {
+        await _app.recordAiPhoto();
+      }
+      if (failure != null && mounted) {
+        showMessage(context,
+            'The AI edit did not work, so your real photo was saved instead. ($failure)');
+      }
       _handle(_session.captureSucceeded(ai: ai));
     } catch (e) {
       _handle(_session.captureFailed(ai: ai));
@@ -344,7 +454,6 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       if (mounted) setState(() {});
     }
   }
-
   void _shutter() {
     if (_session.requestManualCapture()) {
       _takePhoto(ai: false);
