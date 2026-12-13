@@ -52,7 +52,6 @@ Privacy and permissions. Restoring onto a new phone is not built.
 
 ## Not included yet
 
-- Firebase Analytics, Crashlytics and App Check (they need extra Gradle setup).
 - iOS, web and macOS builds. Only Android is configured.
 - A custom trained model. ML Kit's pretrained 33-landmark model is used.
 - Head turn and depth movements (only tilt is measured). One person only.
