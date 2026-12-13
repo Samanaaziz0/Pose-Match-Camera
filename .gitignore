@@ -1,0 +1,7 @@
+.dart_tool/
+build/
+.idea/
+*.iml
+firebase.env.json
+*.jks
+key.properties
