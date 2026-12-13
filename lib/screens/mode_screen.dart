@@ -4,6 +4,7 @@ import '../core/app_state.dart';
 import '../core/models.dart';
 import '../pose/session_controller.dart';
 import '../shared/widgets.dart';
+import 'ai_server_screen.dart';
 import 'camera_screen.dart';
 
 class ModeScreen extends StatelessWidget {
@@ -21,7 +22,13 @@ class ModeScreen extends StatelessWidget {
     void open(CaptureMode mode) =>
         push(context, CameraScreen(inspiration: inspiration, mode: mode));
     return Scaffold(
-      appBar: AppBar(title: const Text('Capture mode')),
+      appBar: AppBar(title: const Text('Capture mode'), actions: [
+        IconButton(
+          tooltip: 'AI server',
+          icon: const Icon(Icons.cloud_outlined),
+          onPressed: () => push(context, const AiServerScreen()),
+        ),
+      ]),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         Text('STEP 2 OF 2',
             style: theme.textTheme.labelMedium?.copyWith(

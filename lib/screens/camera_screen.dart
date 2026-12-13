@@ -87,6 +87,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     _newSession();
     _openCamera();
     _maybeShowTips();
+    AiPhotoService.load();
   }
 
   void _newSession() {
@@ -354,6 +355,8 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       person: _app.fileOf(photoName),
       reference: _app.settings.mirrorPose ? null : _app.fileOf(widget.inspiration.file),
       targetPose: _targetPose,
+      inspirationFile: _app.fileOf(widget.inspiration.file),
+      mirror: _app.settings.mirrorPose,
     ).then<AiResult?>((r) {
       _aiDone = true;
       return r;
