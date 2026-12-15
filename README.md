@@ -1,8 +1,5 @@
 # PoseMatch Camera
 
-Status: written but **not yet compiled or run**. Expect to fix a few errors on the
-first build; send the full error text.
-
 ## Run it (Windows, real Android phone)
 
 1. Unzip to a short path **next to** your old project, e.g. `C:\dev\posematch_camera`.
