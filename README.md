@@ -45,14 +45,13 @@ Privacy and permissions. Restoring onto a new phone is not built.
 | | AI Smart Capture | Normal Guided |
 |---|---|---|
 | Match needed (held 1 s) | 80% (adjustable to 85) | 60% (adjustable to 90) |
-| Time | 90 s | unlimited |
+| Time | 40 s | unlimited |
 | Photos | max 12 | unlimited |
-| Never matched at 90 s | target adapts 50%, 30 s more, then closest pose | no change |
-| Matched before 90 s | session ends at 90 s | continues |
+| Never matched at 40 s | target adapts 50%, 30 s more, then closest pose | no change |
+| Matched before 40 s | session ends at 40 s | continues |
 
 ## Not included yet
 
-- Firebase Analytics, Crashlytics and App Check (they need extra Gradle setup).
 - iOS, web and macOS builds. Only Android is configured.
 - A custom trained model. ML Kit's pretrained 33-landmark model is used.
 - Head turn and depth movements (only tilt is measured). One person only.
