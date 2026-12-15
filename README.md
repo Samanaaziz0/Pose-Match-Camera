@@ -17,7 +17,7 @@ Skip the emulator on an 8 GB laptop. If Gradle runs out of memory, set
 Notices that `package:flutter/material.dart` is deprecated (Flutter 3.50+) are
 warnings only.
 
-## Firebase (optional)
+## Firebase
 
 Without it the app works fully as a guest, with data on the phone.
 
