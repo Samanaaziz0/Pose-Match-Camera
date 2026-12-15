@@ -2,7 +2,7 @@
 
 ## Run it (Windows, real Android phone)
 
-1. Unzip to a short path **next to** your old project, e.g. `C:\dev\posematch_camera`.
+1. Unzip to a short path  e.g. `C:\dev\posematch_camera`.
    Do not unzip over your old project.
 2. Needs Flutter 3.44 or newer (`flutter --version`; update with `flutter upgrade`).
 3. Double-click `setup.bat` (creates the Android files, downloads packages, runs tests).
