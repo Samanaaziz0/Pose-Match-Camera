@@ -37,7 +37,7 @@ class AppState extends ChangeNotifier {
     return '${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
   }
 
-  /// AI photos taken today. A new day starts at midnight, phone time.
+  
   int get aiUsedToday => _aiDay == _today() ? _aiCount : 0;
   int get aiRemainingToday => SessionController.dailyAiLimit - aiUsedToday;
 
