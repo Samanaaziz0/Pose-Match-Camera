@@ -24,7 +24,7 @@ class AppState extends ChangeNotifier {
   final List<Photo> photos = [];
   final List<SessionRecord> sessions = [];
 
-  /// Last cloud problem, shown in Settings. Local data is never affected.
+  
   String? syncError;
 
   static const _aiDayKey = 'ai_day';
