@@ -2,3 +2,4 @@
   "firestore": { "rules": "firestore.rules" },
   "storage": { "rules": "storage.rules" }
 }
+///enter firebase api key 
