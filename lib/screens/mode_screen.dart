@@ -6,6 +6,7 @@ import '../pose/session_controller.dart';
 import '../shared/widgets.dart';
 import 'ai_server_screen.dart';
 import 'camera_screen.dart';
+import 'train_data_screen.dart';
 
 class ModeScreen extends StatelessWidget {
   const ModeScreen({super.key, required this.inspiration});
@@ -24,9 +25,9 @@ class ModeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Capture mode'), actions: [
         IconButton(
-          tooltip: 'AI server',
-          icon: const Icon(Icons.cloud_outlined),
-          onPressed: () => push(context, const AiServerScreen()),
+          tooltip: 'Rate photos (training data)',
+          icon: const Icon(Icons.fact_check_outlined),
+          onPressed: () => push(context, const TrainDataScreen()),
         ),
       ]),
       body: ListView(padding: const EdgeInsets.all(20), children: [
