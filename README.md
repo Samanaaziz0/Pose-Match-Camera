@@ -1,11 +1,8 @@
 # PoseMatch Camera
 
-Status: written but **not yet compiled or run**. Expect to fix a few errors on the
-first build; send the full error text.
-
 ## Run it (Windows, real Android phone)
 
-1. Unzip to a short path **next to** your old project, e.g. `C:\dev\posematch_camera`.
+1. Unzip to a short path  e.g. `C:\dev\posematch_camera`.
    Do not unzip over your old project.
 2. Needs Flutter 3.44 or newer (`flutter --version`; update with `flutter upgrade`).
 3. Double-click `setup.bat` (creates the Android files, downloads packages, runs tests).
@@ -20,7 +17,7 @@ Skip the emulator on an 8 GB laptop. If Gradle runs out of memory, set
 Notices that `package:flutter/material.dart` is deprecated (Flutter 3.50+) are
 warnings only.
 
-## Firebase (optional)
+## Firebase
 
 Without it the app works fully as a guest, with data on the phone.
 
