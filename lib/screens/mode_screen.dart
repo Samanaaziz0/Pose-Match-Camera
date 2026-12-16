@@ -29,6 +29,11 @@ class ModeScreen extends StatelessWidget {
           icon: const Icon(Icons.fact_check_outlined),
           onPressed: () => push(context, const TrainDataScreen()),
         ),
+        IconButton(
+          tooltip: 'AI server',
+          icon: const Icon(Icons.cloud_outlined),
+          onPressed: () => push(context, const AiServerScreen()),
+        ),
       ]),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         Text('STEP 2 OF 2',

@@ -22,6 +22,10 @@ import '../shared/skeleton_painter.dart';
 import '../shared/widgets.dart';
 import 'photo_screens.dart';
 
+/// Normal Guided Capture only needs this much match (in %) to take a photo.
+/// Change this number to make normal capture easier or stricter.
+const double kNormalMinMatch = 30;
+
 String cameraErrorMessage(String code) {
   if (code.startsWith('CameraAccess')) {
     return 'Camera permission is off. Enable it in Android Settings > Apps > PoseMatch Camera > Permissions, then tap Retry.';
@@ -73,6 +77,9 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   bool _aiDone = false;
   String? _aiError;
 
+  /// Normal capture is lenient: a partial pose still counts.
+  bool get _lenient => widget.mode != CaptureMode.smart;
+
   @override
   void initState() {
     super.initState();
@@ -95,7 +102,11 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     _target = _originalTarget;
     _session = SessionController(
       mode: widget.mode,
-      threshold: widget.mode == CaptureMode.smart ? s.smartThreshold : s.normalThreshold,
+      threshold: widget.mode == CaptureMode.smart
+          ? s.smartThreshold
+          : (s.normalThreshold < kNormalMinMatch
+          ? s.normalThreshold
+          : kNormalMinMatch),
       countdownSeconds: s.countdown,
       autoCapture: s.autoCapture,
     );
@@ -251,8 +262,12 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final fresh = DateTime.now().difference(_poseAt) < const Duration(milliseconds: 800);
     final match = fresh ? _match : null;
-    // A person who is seen but not matching counts as 0, not as "missing".
-    final score = match == null ? null : (match.usable ? match.score : 0.0);
+    // Smart mode: a person who is seen but not fully visible counts as 0.
+    // Normal mode: a partial pose keeps its real score, so even a small
+    // match can trigger the photo.
+    final score = match == null
+        ? null
+        : (match.usable || _lenient ? match.score : 0.0);
     final events = _session.advance(dt, score);
     _handle(events);
     if (_session.running &&
@@ -268,7 +283,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     final String text;
     if (match == null) {
       text = 'Step into the frame so I can see you';
-    } else if (!match.usable) {
+    } else if (!match.usable && !_lenient) {
       text = 'Move back until your whole pose is visible (${(match.coverage * 100).round()}% seen)';
     } else if (_light < 50) {
       text = 'The light is low. Face a brighter area';
@@ -457,7 +472,10 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       if (mounted) setState(() {});
     }
   }
+
   void _shutter() {
+    // If the shutter still does nothing, requestManualCapture() in
+    // session_controller.dart is refusing below the threshold.
     if (_session.requestManualCapture()) {
       _takePhoto(ai: false);
     }
@@ -634,7 +652,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
           Text(
             widget.mode == CaptureMode.smart
                 ? 'Stand back so your whole body is visible, then tap Start. You get 3 quick photos and 1 AI photo in 40 seconds.'
-                : 'Stand back so your whole body is visible, then tap Start.',
+                : 'Stand in front of the camera and tap Start. Even a small match to the pose is enough.',
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.white),
           ),
@@ -666,7 +684,9 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     final camera = _camera;
     final match = _match;
     final score = match?.score ?? 0;
-    final matched = match != null && match.usable && score >= _session.threshold;
+    final matched = match != null &&
+        (match.usable || _lenient) &&
+        score >= _session.threshold;
     final left = _session.secondsLeft;
     return PopScope(
       // While a session is running, back asks before leaving.
