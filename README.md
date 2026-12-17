@@ -108,6 +108,3 @@ Run the tests with `flutter test`.
 - Faster AI photos with better face preservation
 - Cloud restore, iOS support and Urdu voice guidance
 
-## 👩‍💻 Author
-
-
