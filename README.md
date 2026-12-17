@@ -110,4 +110,4 @@ Run the tests with `flutter test`.
 
 ## 👩‍💻 Author
 
-**Saman Aziz**, BS Computer Science, 
+
