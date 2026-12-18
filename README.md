@@ -2,7 +2,7 @@
 
 # 📸 PoseMatch Camera
 
-**Copy any pose. The camera guides you and takes the photo.**
+**Upload any pose. The camera guides you and takes the photo.**
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.44%2B-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.12%2B-0175C2?logo=dart&logoColor=white)
